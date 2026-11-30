@@ -1,0 +1,60 @@
+# Copyright (c) 2026 Reactor Technologies, Inc. All rights reserved.
+# `reactor build --no-dockerfile` / `reactor run` read this file: `model:` describes
+# the model, `runtime:` names the two halves to serve and the config/weights they use,
+# and `build:` defines the image (no Dockerfile — rendered from this block, the way
+# reactor-team/dreamzero-fast ships). Unlike dreamzero's public CUDA base, the Neuron
+# base here is BRING-YOUR-OWN (see the build block below).
+$schema: reactor/v2
+
+model:
+  name: molmoact2-bimanual-yam-trainium
+  version: 0.1.0
+  description: |
+    MolmoAct2 bimanual-YAM vision-language-action policy (~5.44B dense VLA) served on
+    AWS Trainium3 NeuronCores. Three synchronized camera views (top, left, right) + a
+    14-value bimanual joint state + a task string in; a 30x14 absolute-joint action
+    chunk out per policy call. ViT (27L) + vision->text adapter + Qwen3-style text
+    backbone prefill (36L) + a 36-layer flow-matching action expert (10 Euler steps),
+    served warm as compiled NeuronCore graphs. The device-free app half holds the robot
+    contract; the model half runs the compiled Neuron pipeline.
+
+runtime:
+  # Two-halves split: the app half is device-free (robot contract + view alignment); the
+  # model half holds the resident warm engine. One session, one call at a time.
+  import: molmoact_rt.app:MolmoAct2YamApp
+  config: config.yml
+  weights_path: ./weights
+  model_server:
+    import: molmoact_rt.server:MolmoAct2YamServer
+  recording:
+    enabled: false
+  resources:
+    # The accelerator block covers all families; this model is ~5.44B dense
+    # (~21 GB fp32 / ~11 GB bf16) and fits one trn3 device.
+    gpu:
+      type: AWS_TRAINIUM_3
+      count: 1
+    cpu:
+      request: "16"
+      limit: "32"
+    memory:
+      request: 64Gi
+      limit: 160Gi
+
+build:
+  # BRING YOUR OWN NEURON ENV. This repo does NOT pin or ship an AWS Neuron base image.
+  # The AWS Neuron SDK (torch-neuronx / neuronx-cc) is distributed by Amazon under its own
+  # terms and is not redistributed here. Supply your own Neuron-capable base and build on
+  # top of it, one of:
+  #   - reactor build --base-image <your-aws-neuron-dlc>
+  #   - or run on a Trainium host that already has the Neuron SDK installed from AWS's
+  #     Neuron pip index (see README.md -> "Run it" for the bring-your-own-Neuron steps).
+  # Only the public pieces are declared below; the CPU `reference` engine needs none of this.
+  runtime_version: "3.11.4"      # reactor-runtime; must match the pin used by `make test`
+  system_packages: [git, libgl1, libglib2.0-0]
+  build_env:
+    UV_INDEX_STRATEGY: unsafe-best-match
+  runtime_env:
+    NEURON_RT_NUM_CORES: "1"
+    OMP_NUM_THREADS: "4"
+    MKL_NUM_THREADS: "4"

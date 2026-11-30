@@ -1,0 +1,24 @@
+# MolmoAct2-BimanualYAM Trainium serving config (passed to both halves as a path).
+# Behavior knobs mirror the GPU sibling; precision/topology knobs are
+# Trainium-specific.
+
+# --- behavior (mirror GPU sibling) ---
+norm_tag: yam_dual_molmoact2
+num_steps: 10                 # flow-matching Euler steps
+normalize_language: true
+max_view_skew_ms: 75          # app-half view alignment window (device-free contract)
+
+# --- model half: engine mode ---
+engine_mode: neuron           # 'neuron' = compiled on-device warm path; 'reference' = CPU fp32.
+                              # MOLMO_ENGINE_MODE overrides this at runtime.
+
+# --- Trainium topology / precision ---
+serving:
+  logical_nc_config: 2        # LNC2 (kicker derives NEURON_LOGICAL_NC_CONFIG from this)
+  tp_degree: 1                # single NeuronCore serves the ~5.44B dense model warm. tp>1 is
+                              # documented headroom, not enabled here.
+precision: bf16               # bf16 is behaviorally lossless (oracle headroom 4.37e-3 << 0.02 gate)
+dtype: float32                # module storage dtype; the neuron backend casts matmuls to bf16
+
+# Neuron compile cache (persist so container restarts reuse NEFFs)
+neuron_cache: /opt/neuron-cache

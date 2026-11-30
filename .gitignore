@@ -1,0 +1,36 @@
+# Weights are never committed — fetch via scripts/download_weights.sh
+# (reactor.yaml:runtime.weights_path).
+weights/
+*.safetensors
+*.pt
+*.pth
+*.bin
+*.onnx
+*.trt
+*.engine
+
+# Baked Neuron compile / NEFF / HLO caches and serving scratch.
+neuron-cache/
+*.neff
+*.hlo
+
+# Local runtime config.
+.env
+.env.*
+
+# Python.
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+
+# Logs.
+*.log
+
+# Gate / eval scratch (weight downloads, cloned upstream repos, raw run outputs).
+# Curated evidence — including result videos (*.mp4) — is committed under results/ instead.
+.gate_*
+gate5_data/
+gate_libero_data/
+libero_out/

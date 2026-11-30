@@ -1,0 +1,14 @@
+# Build context excludes: the image carries the serving package + vendored model code only.
+.git/
+.gitignore
+.env
+weights/
+neuron-cache/
+__pycache__/
+*.pyc
+.pytest_cache/
+# Tests, dev tooling and docs are not needed in the serving image.
+tests/
+ruff.toml
+pytest.ini
+Makefile

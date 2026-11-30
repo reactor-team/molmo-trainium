@@ -1,0 +1,15 @@
+{
+  "num_seeds": 8,
+  "max_abs_dev_vs_seed0": 1.410589337348938,
+  "mean_abs_dev_vs_seed0": 0.8053988218307495,
+  "max_abs_dev_vs_mean": 0.8702448606491089,
+  "max_per_elem_std": 0.5121452808380127,
+  "action_abs_range": [
+    -1.3553922176361084,
+    1.5642248392105103
+  ],
+  "gate_tol_abs": 1.410589337348938,
+  "bf16_matched_noise_max_abs": 0.004370450973510742,
+  "gate_tol_abs_matched_noise": 0.02,
+  "gate_design": "matched-noise: inject goldens/noise_seed0.npy, compare action vs action_seed0.npy, require max|\u0394| <= gate_tol_abs_matched_noise"
+}
