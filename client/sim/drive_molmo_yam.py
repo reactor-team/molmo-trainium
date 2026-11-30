@@ -1,8 +1,8 @@
 """GATE 2/3/4 driver: molmoact2 driving the bimanual-YAM MuJoCo sim closed-loop.
 
 Faithful port of praxis.sim.yam_loop.run_yam_episode, but joint-controlled
-(YamJointEnv.step_joints, bypassing IK) and driven by MolmoYamPolicy (molmo's GPU prod
-predict). Records per-call (3 views + 14-state + task + gpu chunk) to an npz for the
+(YamJointEnv.step_joints, bypassing IK) and driven by MolmoYamPolicy (the GPU MolmoAct2
+policy's predict). Records per-call (3 views + 14-state + task + chunk) to an npz for the
 GATE-5 port-parity replay, and writes an mp4 per episode.
 
 Control-rate mapping: 1 action row = 1 sim tick (15 Hz); replan every `exec_horizon`

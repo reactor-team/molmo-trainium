@@ -1,7 +1,7 @@
 """GATE 5 port-parity replay: feed recorded GATE-4 sim observations through the
 Trainium engine and diff the [30,14] chunks.
 
-The port's correctness contract (tests/test_gate.py) is matched-noise seed 0 vs the fp32
+The port's correctness contract (the behavioral gate) is matched-noise seed 0 vs the fp32
 CPU reference (both seed the flow-noise on torch.Generator('cpu')). The recorded GPU
 chunks were produced with torch.Generator('cuda') seed 0 -- a DIFFERENT RNG stream --
 so a direct neuron-vs-GPU diff measures the CPU/CUDA noise-init gap (seed_variance.json:
@@ -25,6 +25,8 @@ import numpy as np
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
+# The runtime package lives in <repo>/molmoact (client/sim is two levels down).
+sys.path.insert(0, os.path.abspath(os.path.join(ROOT, "..", "..", "molmoact")))
 DATA = os.path.join(ROOT, "gate5_data")
 
 

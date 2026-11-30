@@ -1,5 +1,5 @@
-# Weights are never committed — fetch via scripts/download_weights.sh
-# (reactor.yaml:runtime.weights_path).
+# Weights are never committed — fetch via `hf download` (see README "Run it";
+# molmoact/reactor.yaml:runtime.weights_path).
 weights/
 *.safetensors
 *.pt
@@ -29,7 +29,7 @@ __pycache__/
 *.log
 
 # Gate / eval scratch (weight downloads, cloned upstream repos, raw run outputs).
-# Curated evidence — including result videos (*.mp4) — is committed under results/ instead.
+*.mp4
 .gate_*
 gate5_data/
 gate_libero_data/

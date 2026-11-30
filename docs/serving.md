@@ -1,7 +1,7 @@
 # Serving
 
 The model is served warm on a single AWS Trainium3 NeuronCore via a two-halves split
-declared in [`../reactor.yaml`](../reactor.yaml). There is no Dockerfile:
+declared in [`../molmoact/reactor.yaml`](../molmoact/reactor.yaml). There is no Dockerfile:
 `reactor build --no-dockerfile` renders the serving image from the `build:` block (the
 reactor-team/dreamzero-fast convention).
 
@@ -17,7 +17,7 @@ NeuronCore and holds the compiled pipeline resident between calls.
 
 ## Configuration
 
-Behavior and topology knobs are in [`../config.yml`](../config.yml) and
+Behavior and topology knobs are in [`../molmoact/config.yml`](../molmoact/config.yml) and
 passed to both halves:
 
 - **behavior** (mirrors the GPU sibling): `norm_tag`, `num_steps`, `normalize_language`,
@@ -38,4 +38,4 @@ passed to both halves:
   behavior is exactly reproducible against the oracle.
 
 The compiled path needs the AWS Neuron SDK (`torch-neuronx` / `neuronx-cc`) from an AWS Neuron
-environment; see [`../OPEN_SOURCE.md`](../OPEN_SOURCE.md).
+environment (bring-your-own; see the README "Run it" section).

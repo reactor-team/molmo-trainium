@@ -23,7 +23,7 @@ class MolmoYamPolicy:
     name = "molmo"
 
     def __init__(self, policy, prompt: str | None = None, exec_horizon: int = 24):
-        # `policy` is a loaded MolmoAct2BimanualYAMPolicy (GPU prod path) or any object
+        # `policy` is a loaded MolmoAct2BimanualYAMPolicy (the GPU policy path) or any object
         # exposing .predict(images:list[np.ndarray], state:np.ndarray, task:str)->[30,14].
         self.policy = policy
         self.prompt = prompt

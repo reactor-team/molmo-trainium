@@ -6,12 +6,9 @@ contract, limitations and framing.
 ## Behavioral gate (correctness)
 
 With matched flow-matching noise, the compiled `neuron` pipeline reproduces the fp32 CPU
-`reference` oracle's `[30, 14]` chunk to **max|Δ| = 0.0113 ≤ 0.02** (bf16 tolerance). Run it
-on a Trainium host:
-
-```bash
-MOLMO_RUN_DEVICE_GATE=1 pytest tests/test_gate.py -q
-```
+`reference` oracle's `[30, 14]` chunk to **max|Δ| = 0.0113 ≤ 0.02** (bf16 tolerance), measured
+on a Trainium host. The two modes share the same code path; the flow noise is pinned CPU-side
+so the comparison is exact.
 
 ## Latency
 
@@ -24,9 +21,10 @@ MOLMO_RUN_DEVICE_GATE=1 pytest tests/test_gate.py -q
 ## Closed-loop (bimanual YAM sim)
 
 The Neuron engine drives the simulated bimanual YAM in a true closed loop
-(`sim/drive_neuron_yam.py`): render → `[30,14]` → `step_joints` → physics → next
-frame, at in-loop p50 ≈ 383 ms/call. Six episodes (three tasks × two seeds) are tiled in
-[`../results/trainium_yam_grid_2x3.mp4`](../results/trainium_yam_grid_2x3.mp4).
+(`../client/sim/drive_neuron_yam.py`): render → `[30,14]` → `step_joints` → physics → next
+frame, at in-loop p50 ≈ 383 ms/call. Six episodes (three tasks × two seeds):
+
+![Trainium closed-loop YAM rollouts](trainium_yam_grid.png)
 
 Task success on the synthetic-texture YAM scene is low and labeled **visual-OOD**: the scene
 is not the real-cell camera appearance the policy trained on. This validates the port's wiring
@@ -35,7 +33,7 @@ and latency, not real-world task success.
 ## LIBERO (Franka single-arm)
 
 `allenai/MolmoAct2-LIBERO` run closed-loop through the LIBERO simulator via the same engine
-(`sim/libero_eval.py`), to exercise the generalized wiring on the Franka single-arm contract
+(`../client/sim/libero_eval.py`), to exercise the generalized wiring on the Franka single-arm contract
 (8-D proprio, 2 cameras, `[10, 7]` delta-EEF). The paper's headline 97.2% is the upstream
 full-protocol number; any numbers reproduced here come from a bounded slice via a
 reimplemented harness and should be read as such, not as the upstream result.

@@ -3,7 +3,7 @@
 Drives MolmoAct2-BimanualYAM closed-loop in an internal MuJoCo bimanual-YAM physics sim
 (the `praxis-sim` harness) to validate the port end-to-end when the real-robot tester is
 unavailable. **No model code is touched** — this is a sim driver + a joint-control env
-extension + a `YamPolicy` adapter. See [`../docs/benchmarking.md`](../docs/benchmarking.md)
+extension + a `YamPolicy` adapter. See [`../../docs/benchmarking.md`](../../docs/benchmarking.md)
 for results and framing.
 
 ## Files
@@ -13,7 +13,7 @@ for results and framing.
   in checkpoint order), `joint_limits()`.
 - `molmo_policy.py` — `MolmoYamPolicy`: `YamPolicy` adapter (reset/act). 3 sim views →
   top/left/right, 14-state from qpos, task caption → prompt, monotonic `executed_step`, calls the
-  GPU prod `predict` → `[30,14]`.
+  the GPU policy's `predict` → `[30,14]`.
 - `drive_molmo_yam.py` — closed loop (1 row = 1 tick @ 15 Hz, replan every `exec_horizon=24` rows),
   `--replay-smoke` (GATE 3), full rollout (GATE 4) with mp4 + per-call parity `.npz`.
 - `gate1_align.py` — model-free convention diff (sim joints/limits/HOME/cameras vs
@@ -29,7 +29,7 @@ GPU than the model** (`MUJOCO_EGL_DEVICE_ID != CUDA_VISIBLE_DEVICES`) or frames 
 
 ```
 CUDA_VISIBLE_DEVICES=2 MUJOCO_GL=egl MUJOCO_EGL_DEVICE_ID=3 \
-  python sim/drive_molmo_yam.py --tasks screwdriver_in_bin,cup_by_coaster,block_tower --seeds 2
+  python client/sim/drive_molmo_yam.py --tasks screwdriver_in_bin,cup_by_coaster,block_tower --seeds 2
 ```
 
 ## Caveat

@@ -29,8 +29,8 @@ import torch_neuronx  # noqa: F401
 os.environ.setdefault("MUJOCO_GL", "osmesa")
 os.environ.setdefault("PYOPENGL_PLATFORM", "osmesa")
 
-ROOT = "/work/molmoact2-bimanual-yam-trainium"
-sys.path.insert(0, ROOT)
+ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+sys.path.insert(0, os.path.join(ROOT, "molmoact"))  # the runtime package (molmoact_rt / molmoact_hf)
 sys.path.insert(0, os.path.join(ROOT, ".gate_libero_src"))
 
 # LIBERO's get_task_init_states uses torch.load; torch>=2.6 defaults weights_only=True,

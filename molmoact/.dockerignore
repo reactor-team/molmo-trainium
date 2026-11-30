@@ -7,8 +7,5 @@ neuron-cache/
 __pycache__/
 *.pyc
 .pytest_cache/
-# Tests, dev tooling and docs are not needed in the serving image.
-tests/
-ruff.toml
-pytest.ini
+.venv/
 Makefile

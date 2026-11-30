@@ -7,7 +7,7 @@
 $schema: reactor/v2
 
 model:
-  name: molmoact2-bimanual-yam-trainium
+  name: molmo-trainium
   version: 0.1.0
   description: |
     MolmoAct2 bimanual-YAM vision-language-action policy (~5.44B dense VLA) served on
@@ -48,9 +48,9 @@ build:
   # top of it, one of:
   #   - reactor build --base-image <your-aws-neuron-dlc>
   #   - or run on a Trainium host that already has the Neuron SDK installed from AWS's
-  #     Neuron pip index (see README.md -> "Run it" for the bring-your-own-Neuron steps).
+  #     Neuron pip index (see ../README.md -> "Run it" for the bring-your-own-Neuron steps).
   # Only the public pieces are declared below; the CPU `reference` engine needs none of this.
-  runtime_version: "3.11.4"      # reactor-runtime; must match the pin used by `make test`
+  runtime_version: "3.11.4"      # reactor-runtime pin
   system_packages: [git, libgl1, libglib2.0-0]
   build_env:
     UV_INDEX_STRATEGY: unsafe-best-match

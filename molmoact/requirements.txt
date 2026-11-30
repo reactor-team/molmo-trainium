@@ -1,11 +1,11 @@
-# OSS inference requirements (the CPU fp32 `reference` engine + examples).
+# Inference requirements for the CPU fp32 `reference` engine.
 #
 # The compiled `neuron` path additionally needs the AWS Neuron SDK (torch-neuronx /
 # neuronx-cc) from an AWS Neuron environment; that stack is NOT on PyPI in a
-# redistributable form and is provided by AWS (see OPEN_SOURCE.md). Install it from the
-# AWS Neuron index on a Trainium host.
+# redistributable form and is provided by AWS. Install it from the AWS Neuron index on a
+# Trainium host (bring-your-own; see the README "Run it" section).
 #
-# Serving-only extras (reactor-runtime) are intentionally NOT here; see OPEN_SOURCE.md.
+# Serving-only extras (reactor-runtime) are intentionally NOT here.
 
 transformers==5.3.0      # matches the checkpoint (config.json transformers_version)
 torch>=2.6                # CPU is fine for the reference engine
@@ -17,7 +17,7 @@ numpy>=2.0
 pyyaml
 safetensors
 
-# --- LIBERO closed-loop eval (sim/libero_eval.py) only ---
+# --- LIBERO closed-loop eval (../client/sim/libero_eval.py) only ---
 # robosuite==1.4.1       # LIBERO expects the 1.4 line
 # mujoco==3.3.2          # robosuite 1.4.x is incompatible with mujoco >= 3.16
 # matplotlib

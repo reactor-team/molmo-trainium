@@ -28,6 +28,8 @@ import torch_neuronx  # noqa: E402,F401
 
 THIS = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, THIS)
+# The runtime package lives in <repo>/molmoact (client/sim is two levels down).
+sys.path.insert(0, os.path.abspath(os.path.join(THIS, "..", "..", "molmoact")))
 
 import praxis_sim  # noqa: E402,F401  (GL before mujoco)
 from drive_molmo_yam import CONTROL_HZ, compose, write_mp4  # noqa: E402
@@ -106,7 +108,7 @@ def main():
     ap.add_argument("--seeds", type=int, default=2)
     ap.add_argument("--exec-horizon", type=int, default=24)
     ap.add_argument("--weights", default="/weights")
-    ap.add_argument("--out", default="/work/molmoact2-bimanual-yam-trainium/.gate_a1_out")
+    ap.add_argument("--out", default="./gate_a1_out")
     ap.add_argument("--no-video", action="store_true")
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)

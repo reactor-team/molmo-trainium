@@ -21,8 +21,8 @@ processor, embedding merge, attention bias, flow-noise, unnormalize):
                        matched-noise gate max|Δ| = 0.011335 <= 0.02  (behaviorally lossless)
                        warm e2e  p50 ~= 383 ms  p99 ~= 408 ms
                        stages(ms): vision ~93 + backbone ~109 + ctx ~9 + action ~53 + host ~120
-                     See docs/benchmarking.md for the port + optimization notes, and tests/test_gate.py
-                     for the on-device behavioral gate.
+                     See ../../docs/benchmarking.md for the port + optimization notes and the
+                     on-device behavioral gate.
 """
 from __future__ import annotations
 
