@@ -25,8 +25,8 @@ import numpy as np
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
-# The runtime package lives in <repo>/molmoact (client/sim is two levels down).
-sys.path.insert(0, os.path.abspath(os.path.join(ROOT, "..", "..", "molmoact")))
+# The runtime package lives in <repo>/molmoact (client/sim/internal is three levels down).
+sys.path.insert(0, os.path.abspath(os.path.join(ROOT, "..", "..", "..", "molmoact")))
 DATA = os.path.join(ROOT, "gate5_data")
 
 

@@ -6,27 +6,32 @@ unavailable. **No model code is touched** — this is a sim driver + a joint-con
 extension + a `YamPolicy` adapter. See [`../../docs/benchmarking.md`](../../docs/benchmarking.md)
 for results and framing.
 
-> **What runs externally.** `drive_neuron_yam.py` (the Neuron engine in the loop) and
-> `gate1_align.py` need only the public `praxis-sim` package below plus this repo.
-> `drive_molmo_yam.py` and `gate5_replay.py` are **internal parity tooling**: the former loads
-> a non-public GPU policy wrapper (`policy_impl`, via `MOLMO_GPU_CODE`) and the latter replays
-> the per-call `.npz` that only `drive_molmo_yam.py` produces. They are kept for reference and
-> are **not runnable from this repo alone.**
+> **What runs externally.** The files in this directory (`drive_neuron_yam.py`,
+> `gate1_align.py`, `libero_eval.py`) need only the public packages below plus this repo. The
+> internal parity tooling that loads a non-public GPU policy wrapper (`policy_impl`) and replays
+> recorded episodes has been moved to [`internal/`](internal/) — it is kept as provenance and is
+> **not runnable from this repo alone** (see [`internal/README.md`](internal/README.md)).
 
-## Files
+## Files (runnable)
 
 - `yam_joint_env.py` — `YamJointEnv(YamEnv)`: adds `step_joints(qpos(2,6), grips(2))` (direct
   absolute-joint control, mirrors stock `YamEnv.step` minus DLS-IK), `joint_state()` (14-D qpos
   in checkpoint order), `joint_limits()`.
 - `molmo_policy.py` — `MolmoYamPolicy`: `YamPolicy` adapter (reset/act). 3 sim views →
   top/left/right, 14-state from qpos, task caption → prompt, monotonic `executed_step`, calls the
-  the GPU policy's `predict` → `[30,14]`.
-- `drive_molmo_yam.py` — closed loop (1 row = 1 tick @ 15 Hz, replan every `exec_horizon=24` rows),
-  `--replay-smoke` (GATE 3), full rollout (GATE 4) with mp4 + per-call parity `.npz`.
+  policy's `predict` → `[30,14]`.
+- `drive_neuron_yam.py` — closed loop with the Neuron engine in the loop (GATE A1): render →
+  Neuron `[30,14]` → `step_joints` → physics → next frame; mp4 + in-loop latency per episode.
 - `gate1_align.py` — model-free convention diff (sim joints/limits/HOME/cameras vs
   `yam_dual_molmoact2` norm_stats).
-- `gate5_replay.py` — replays recorded per-call sim obs through `molmoact_rt.engine`
-  (`mode=reference|neuron`, seed 0) for port parity.
+- `render_util.py` — shared frame-composition + mp4 helpers (no torch / praxis_sim).
+- `libero_eval.py` — `allenai/MolmoAct2-LIBERO` closed-loop through the public LIBERO sim.
+
+## Files (internal, not runnable — see [`internal/`](internal/))
+
+- `internal/drive_molmo_yam.py` — GPU-policy closed loop (GATE 3/4); needs `policy_impl`.
+- `internal/gate5_replay.py` — port-parity replay of recorded GATE-4 `.npz`.
+- `internal/gate4_summary.json` — recorded GATE-4 summary (provenance).
 
 ## Environment
 

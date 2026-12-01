@@ -20,6 +20,8 @@ import time
 import numpy as np
 
 THIS = os.path.dirname(os.path.abspath(__file__))
+SIM = os.path.abspath(os.path.join(THIS, ".."))  # client/sim: yam_joint_env, molmo_policy, render_util
+sys.path.insert(0, SIM)
 sys.path.insert(0, THIS)
 
 import praxis_sim  # noqa: F401,E402  (MUJOCO_GL before mujoco)
@@ -29,9 +31,9 @@ from praxis_sim.yam_tasks import YAM_TASKS, YamTaskConfig  # noqa: E402
 
 from yam_joint_env import YamJointEnv  # noqa: E402
 from molmo_policy import MolmoYamPolicy  # noqa: E402
+from render_util import CONTROL_HZ, compose, write_mp4  # noqa: E402
 
-CONTROL_HZ = 15
-MOLMO_CODE = os.environ.get("MOLMO_GPU_CODE", "")  # path to the GPU MolmoAct2 policy code (bring your own)
+MOLMO_CODE = os.environ.get("MOLMO_GPU_CODE", "")  # path to the GPU MolmoAct2 policy code (NOT public)
 CKPT = os.environ.get("MOLMO_WEIGHTS", "./weights")
 
 
@@ -45,43 +47,6 @@ def load_molmo(device_id=0):
     pol.load()
     print(f"molmo loaded+warmed in {time.time()-t0:.0f}s", flush=True)
     return pol
-
-
-def _text(img, lines):
-    try:
-        from PIL import Image, ImageDraw
-        im = Image.fromarray(img)
-        d = ImageDraw.Draw(im)
-        for i, ln in enumerate(lines):
-            d.text((4, 4 + 12 * i), ln, fill=(255, 255, 0))
-        return np.asarray(im)
-    except Exception:
-        return img
-
-
-def compose(views, lines):
-    cols = []
-    h = max(views[k].shape[0] for k in ("top", "wrist_left", "wrist_right"))
-    for k in ("top", "wrist_left", "wrist_right"):
-        im = np.asarray(views[k])
-        if im.shape[0] != h:
-            im = np.concatenate([im, np.zeros((h - im.shape[0], im.shape[1], 3), np.uint8)], 0)
-        cols.append(im)
-        cols.append(np.full((h, 3, 3), 50, np.uint8))
-    frame = np.concatenate(cols[:-1], 1)
-    return _text(frame, lines)
-
-
-def write_mp4(path, frames):
-    try:
-        import imageio.v2 as imageio
-        with imageio.get_writer(path, fps=CONTROL_HZ, codec="libx264", quality=6) as w:
-            for f in frames:
-                w.append_data(f)
-        return True
-    except Exception as e:  # noqa: BLE001
-        print(f"  (mp4 skipped: {e})", flush=True)
-        return False
 
 
 def run_episode(env, policy, seed, exec_horizon, out_dir, task, *,

@@ -32,7 +32,7 @@ sys.path.insert(0, THIS)
 sys.path.insert(0, os.path.abspath(os.path.join(THIS, "..", "..", "molmoact")))
 
 import praxis_sim  # noqa: E402,F401  (GL before mujoco)
-from drive_molmo_yam import CONTROL_HZ, compose, write_mp4  # noqa: E402
+from render_util import CONTROL_HZ, compose, write_mp4  # noqa: E402
 from molmo_policy import MolmoYamPolicy  # noqa: E402
 from praxis_sim.yam_env import YamEnvConfig  # noqa: E402
 from praxis_sim.yam_scene import YamSceneConfig  # noqa: E402
