@@ -22,9 +22,17 @@ import time
 
 import numpy as np
 
-# torch_neuronx BEFORE mujoco/robosuite (mujoco-first segfaults in this DLC).
+# torch_neuronx must be imported BEFORE mujoco/robosuite (mujoco-first segfaults in the
+# Neuron DLC). Import it eagerly WHEN AVAILABLE so that ordering holds on a Neuron host, but
+# guard it: the CPU `--mode reference` path must run on any machine with no Neuron SDK, where
+# a bare `import torch_neuronx` would raise. In `--mode neuron` without the SDK the engine's
+# own `_wire_neuron` import raises a clear error later.
 import torch  # noqa: F401
-import torch_neuronx  # noqa: F401
+
+try:
+    import torch_neuronx  # noqa: F401
+except ImportError:
+    torch_neuronx = None
 
 os.environ.setdefault("MUJOCO_GL", "osmesa")
 os.environ.setdefault("PYOPENGL_PLATFORM", "osmesa")

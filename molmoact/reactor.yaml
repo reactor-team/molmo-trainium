@@ -1,5 +1,5 @@
 # Copyright (c) 2026 Reactor Technologies, Inc. All rights reserved.
-# `reactor build --no-dockerfile` / `reactor run` read this file: `model:` describes
+# `reactor build` / `reactor run` read this file: `model:` describes
 # the model, `runtime:` names the two halves to serve and the config/weights they use,
 # and `build:` defines the image (no Dockerfile — rendered from this block, the way
 # reactor-team/dreamzero-fast ships). Like dreamzero, the image is rendered from the

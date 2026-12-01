@@ -67,6 +67,17 @@ were taken on an internal pre-GA build that runs ahead of public GA (`torch 2.14
 `torch-neuronx 2.14.3` / `nki 0.7.0b1`); the public gallery ships GA, so the pinned tag sits
 behind what we measured — see [`docs/benchmarking.md`](docs/benchmarking.md) for the gap.
 
+**Prerequisites** (all public):
+
+- **Python 3.12** — matches the DLC and the `python_version` pin in `reactor.yaml`.
+- **The Reactor CLI**, which drives the build/serve. It is public; install it with Homebrew:
+  ```sh
+  brew install reactor-team/homebrew-tools/reactor-cli
+  ```
+  `reactor build` and `reactor run` are local (BuildKit + your Docker daemon) and need no
+  Reactor account; only `reactor model deploy` talks to the platform.
+- **The Hugging Face CLI** for the weights step: `pip install -U "huggingface_hub[cli]"`.
+
 ```sh
 cd molmoact
 
@@ -78,11 +89,16 @@ hf download allenai/MolmoAct2-BimanualYAM --local-dir weights
 #    reactor.yaml, FROM the public AWS Neuron DLC pinned there.
 reactor build
 
-# 3. Serve it warm on the Trainium host.
+# 3. Serve it. See the note below on local vs on-device Trainium serving.
 reactor run
 ```
 
-No Trainium? The CPU `reference` engine runs anywhere with no Neuron dependencies (see below).
+**Local serving vs on-device Trainium.** `reactor run` exposes NVIDIA GPUs (`--gpus`) but has
+no documented NeuronCore (`/dev/neuron*`) passthrough, so a local `reactor run` serves the CPU
+`reference` engine. To serve the compiled `neuron` path on a NeuronCore, deploy through the
+Reactor platform (`reactor model deploy`, which schedules `AWS_TRAINIUM_3`) or run the image by
+hand with the Neuron devices mounted (`docker run --device /dev/neuron0 ...`). No Trainium at
+all? The CPU `reference` engine runs anywhere with no Neuron dependencies (see below).
 
 ## Use it
 

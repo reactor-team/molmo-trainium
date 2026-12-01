@@ -2,8 +2,10 @@
 
 The model is served warm on a single AWS Trainium3 NeuronCore via a two-halves split
 declared in [`../molmoact/reactor.yaml`](../molmoact/reactor.yaml). There is no Dockerfile:
-`reactor build --no-dockerfile` renders the serving image from the `build:` block (the
-reactor-team/dreamzero-fast convention).
+`reactor build` renders the serving image from the `build:` block — FROM the public AWS Neuron
+DLC pinned as `build.base_image` — the reactor-team/dreamzero-fast convention. The Reactor CLI
+is public (`brew install reactor-team/homebrew-tools/reactor-cli`); `reactor build`/`reactor
+run` are local and need no account.
 
 ## Two halves
 
@@ -37,5 +39,14 @@ passed to both halves:
   warm p50 ≈ 383 ms/call. The flow-matching noise is pinned CPU-side so matched-noise
   behavior is exactly reproducible against the oracle.
 
-The compiled path needs the AWS Neuron SDK (`torch-neuronx` / `neuronx-cc`) from an AWS Neuron
-environment (bring-your-own; see the README "Run it" section).
+The compiled path needs the AWS Neuron SDK (`torch-neuronx` / `neuronx-cc` / `nki`), which
+ships inside the public AWS Neuron DLC the image builds FROM (`build.base_image` in
+`reactor.yaml`; see the README "Run it" section).
+
+## Local run vs on-device Trainium
+
+`reactor run` exposes NVIDIA GPUs (`--gpus`) but has no documented NeuronCore
+(`/dev/neuron*`) passthrough, so a local `reactor run` serves the CPU `reference` engine. To
+serve the compiled `neuron` path on a NeuronCore, deploy through the Reactor platform
+(`reactor model deploy`, which schedules `AWS_TRAINIUM_3`) or run the built image by hand with
+the Neuron devices mounted (`docker run --device /dev/neuron0 ...`).

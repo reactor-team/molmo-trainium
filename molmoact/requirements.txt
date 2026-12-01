@@ -1,14 +1,20 @@
-# Inference requirements for the CPU fp32 `reference` engine.
+# Inference requirements for the CPU fp32 `reference` engine. Python 3.12 (matches the DLC).
 #
 # The compiled `neuron` path additionally needs the AWS Neuron SDK (torch-neuronx /
-# neuronx-cc) from an AWS Neuron environment; that stack is NOT on PyPI in a
-# redistributable form and is provided by AWS. Install it from the AWS Neuron index on a
-# Trainium host (bring-your-own; see the README "Run it" section).
+# neuronx-cc / nki). That stack is NOT on PyPI in a redistributable form; it ships inside the
+# public AWS Neuron DLC the image builds FROM (see molmoact/reactor.yaml build.base_image and
+# the README "Run it" section). It is therefore not pinned here.
 #
-# Serving-only extras (reactor-runtime) are intentionally NOT here.
+# Serving-only extras (reactor-runtime) are intentionally NOT here — the build installs the
+# pinned reactor-runtime itself (reactor.yaml build.runtime_version).
+#
+# NOTE on torch: the pin below is `>=2.6` so the CPU reference engine installs anywhere. On a
+# Trainium build this can let uv pull a CPU torch wheel OVER the Neuron torch that the DLC base
+# already provides. If you build for the `neuron` path, constrain torch to the base's version
+# (e.g. pin `torch==2.9.0` to match the pinned DLC) so the Neuron build is not clobbered.
 
 transformers==5.3.0      # matches the checkpoint (config.json transformers_version)
-torch>=2.6                # CPU is fine for the reference engine
+torch>=2.6                # CPU is fine for the reference engine (see torch note above)
 torchvision              # image/video processors use it at call time
 einops
 pillow
@@ -16,6 +22,12 @@ requests
 numpy>=2.0
 pyyaml
 safetensors
+huggingface_hub[cli]     # the `hf download` weights hook in README "Run it"
+
+# --- bimanual-YAM closed-loop sim (../client/sim/drive_neuron_yam.py, gate1_align.py) only ---
+# praxis-sim is PUBLIC (torch-free: mujoco, gymnasium, numpy). Install from the open-source
+# praxis repo (the `praxis_sim` package lives in packages/praxis-sim):
+# pip install "praxis-sim @ git+https://github.com/reactor-team/praxis-1-oss-upstream.git#subdirectory=packages/praxis-sim"
 
 # --- LIBERO closed-loop eval (../client/sim/libero_eval.py) only ---
 # robosuite==1.4.1       # LIBERO expects the 1.4 line
