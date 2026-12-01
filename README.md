@@ -3,7 +3,7 @@
 <!-- Placeholder banner borrowed from dreamzero-fast until this repo has its own. -->
 <img src="https://inc-reactor-static.b-cdn.net/assets/repo-banners/dreamzero-fast/dreamzero-fast-dune-28b7ec0067a9.png" alt="MolmoAct2 on AWS Trainium" width="100%" />
 
-**Ai2's MolmoAct2 bimanual policy on a single AWS Trainium3 NeuronCore: an action chunk in under 400 ms.**
+**A serving port of Ai2's MolmoAct2-BimanualYAM to AWS Trainium.**
 
 [🌐 Reactor](https://reactor.inc) · [📚 Docs](https://docs.reactor.inc) · [🛠️ Client SDKs](https://github.com/reactor-team/reactor-client-sdks) · [📖 Cookbook](https://github.com/reactor-team/reactor-cookbook)
 
@@ -55,7 +55,10 @@ about 60 s; later calls reuse the compiled graphs.
 
 Given the same flow-matching noise, the `neuron` chunk differs from the `reference` chunk by at
 most 0.0113, below the 0.02 tolerance we set for bf16. The two are close but not bit-identical.
-All numbers were measured on a `trn3.48xlarge` NeuronCore; see
+
+All numbers were measured on one NeuronCore of a `trn3.48xlarge` instance, with a newer Neuron
+SDK build that is not public yet (`torch 2.14`, `torch-neuronx 2.14.3`, `nki 0.7.0b1`). The image
+in this repository uses the latest public Neuron container, which is on an older SDK; see
 [`docs/benchmarking.md`](docs/benchmarking.md).
 
 ## Deploy on Reactor
@@ -88,9 +91,7 @@ reactor model deploy
 The image is built on the public AWS Neuron Deep Learning Container from the
 [Amazon ECR Public Gallery](https://gallery.ecr.aws/neuron), which includes the Neuron SDK
 (`torch-neuronx`, `neuronx-cc` and `nki`). The exact tag is `build.base_image` in
-[`molmoact/reactor.yaml`](molmoact/reactor.yaml). We measured on a newer Neuron SDK build that is
-not public yet (`torch 2.14`, `torch-neuronx 2.14.3`, `nki 0.7.0b1`);
-[`docs/benchmarking.md`](docs/benchmarking.md) covers the difference.
+[`molmoact/reactor.yaml`](molmoact/reactor.yaml).
 
 ### Connecting a client
 
@@ -132,20 +133,24 @@ Run this from the `molmoact/` directory so `molmoact_rt` is importable.
 
 ## Evaluation
 
-The same engine runs the single-arm Franka checkpoint, `allenai/MolmoAct2-LIBERO`, in closed
+### Bimanual YAM on Trainium
+
+The bimanual YAM checkpoint controls a simulated YAM in closed loop: each frame the simulator
+renders goes to the model, and the returned `[30, 14]` chunk moves the arms. Each call takes
+383 ms at the median. The simulated scene uses synthetic textures that look different from the
+real cameras the policy was trained on, so task success there is low. The run checks that the
+port is wired correctly and measures its latency; it says nothing about real-world task success.
+[`docs/benchmarking.md`](docs/benchmarking.md) has the details.
+
+### LIBERO on GPU
+
+The same engine also runs the single-arm Franka checkpoint, `allenai/MolmoAct2-LIBERO`, in closed
 loop in the LIBERO simulator. In a run on GPU it completes 98.6% of the spatial suite and 100% of
 the object suite. The grid shows one successful episode per task from both suites:
 
 ![MolmoAct2-LIBERO on GPU, one successful episode per task in the LIBERO spatial and object suites](docs/libero_success_grid.png)
 
 [Video of the full grid, 20 episodes](docs/libero_grid_spatial_object_5x4.mp4)
-
-The bimanual YAM checkpoint also controls a simulated YAM in closed loop: each frame the simulator
-renders goes to the model, and the returned `[30, 14]` chunk moves the arms. Each call takes
-383 ms at the median. The simulated scene uses synthetic textures that look different from the
-real cameras the policy was trained on, so task success there is low. The run checks that the
-port is wired correctly and measures its latency; it says nothing about real-world task success.
-[`docs/benchmarking.md`](docs/benchmarking.md) has the details.
 
 ## Development
 
