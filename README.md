@@ -44,7 +44,10 @@ The same engine also serves the Franka single-arm
 - **`reference`** — CPU fp32. The behavioral oracle, correct everywhere, ~2–4 s per call. No
   Neuron dependencies; runs anywhere.
 - **`neuron`** — the compiled Trainium path (bf16 matmuls). Warm p50 ≈ 383 ms, p99 ≈ 408 ms
-  per call. First call compiles (≈ 60 s), then the NEFFs are cached.
+  per call. First call compiles (≈ 60 s), then the NEFFs are cached. This path depends on
+  **TorchNeuron** (the eager `neuron` device + `torch.compile(backend="neuron")`), which is
+  **public beta** in AWS Neuron SDK 2.33+ — treat it as a beta dependency. The CPU `reference`
+  engine and the sim drivers do not use TorchNeuron and are unaffected.
 
 With matched flow-matching noise the `neuron` path reproduces the fp32 `reference` chunk to
 max|Δ| = 0.0113, within the 0.02 bf16 tolerance. bf16 on device is behaviorally within that
@@ -102,11 +105,22 @@ cd molmoact
 hf download allenai/MolmoAct2-BimanualYAM --local-dir weights
 
 # 2. Build the image. There is no Dockerfile; reactor renders it from the build block of
-#    reactor.yaml, FROM the public AWS Neuron DLC pinned there.
+#    reactor.yaml, FROM the public AWS Neuron DLC pinned there, and installs requirements.txt.
 reactor build
 
 # 3. Serve it. See the note below on local vs on-device Trainium serving.
 reactor run
+```
+
+`reactor build` installs [`molmoact/requirements.txt`](molmoact/requirements.txt), which is
+already set up for the TorchNeuron DLC: it pulls the DLC-matched `torch==2.14.0` /
+`torchvision==0.29.2+cpu` from the PyTorch CPU index (`--extra-index-url
+https://download.pytorch.org/whl/cpu`, wired into the file) and installs `torchao` so
+`transformers` imports cleanly on the DLC. No extra steps are needed. Installing the deps by
+hand (e.g. running the image directly) is the same one line — from `molmoact/`:
+
+```sh
+pip install -r requirements.txt   # picks up the CPU index + torchvision==0.29.2+cpu + torchao
 ```
 
 **Local serving vs on-device Trainium.** `reactor run` exposes NVIDIA GPUs (`--gpus`) but has
