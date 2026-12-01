@@ -70,13 +70,21 @@ behind what we measured — see [`docs/benchmarking.md`](docs/benchmarking.md) f
 **Prerequisites** (all public):
 
 - **Python 3.12** — matches the DLC and the `python_version` pin in `reactor.yaml`.
-- **The Reactor CLI**, which drives the build/serve. It is public; install it with Homebrew:
+- **The Reactor CLI**, which drives the build/serve. It is public. On macOS install it with
+  Homebrew:
   ```sh
   brew install reactor-team/homebrew-tools/reactor-cli
   ```
+  On Linux (no Homebrew) grab the release tarball and put the binary on your `PATH`:
+  ```sh
+  curl -fsSL https://releases.reactor.inc/reactor-cli/v1.20261201.18/reactor-cli_v1.20261201.18_linux-amd64.tar.gz \
+    | tar -xz && sudo install reactor /usr/local/bin/reactor
+  ```
   `reactor build` and `reactor run` are local (BuildKit + your Docker daemon) and need no
   Reactor account; only `reactor model deploy` talks to the platform.
-- **The Hugging Face CLI** for the weights step: `pip install -U "huggingface_hub[cli]"`.
+- **The Hugging Face CLI** for the weights step: `pip install "huggingface_hub>=1.3,<2"`.
+  (The `hf` command ships with `huggingface_hub` 1.x; do not use `-U` or the removed `[cli]`
+  extra — upgrading past 2.0 breaks `transformers==5.3.0`, which requires `huggingface-hub<2`.)
 
 ```sh
 cd molmoact

@@ -22,7 +22,10 @@ requests
 numpy>=2.0
 pyyaml
 safetensors
-huggingface_hub[cli]     # the `hf download` weights hook in README "Run it"
+huggingface_hub>=1.3,<2  # `hf download` weights hook (README "Run it"); the `hf` CLI ships in
+                         # hub 1.x by default. Pinned <2.0: transformers 5.3.0 requires
+                         # huggingface-hub<2.0, so do NOT upgrade past it (and the old `[cli]`
+                         # extra was removed in hub 1.x).
 
 # --- bimanual-YAM closed-loop sim (../client/sim/drive_neuron_yam.py, gate1_align.py) only ---
 # praxis-sim is PUBLIC (torch-free: mujoco, gymnasium, numpy). Install from the open-source
@@ -35,4 +38,13 @@ huggingface_hub[cli]     # the `hf download` weights hook in README "Run it"
 # matplotlib
 # gym==0.25.2
 # imageio[ffmpeg]
-# LIBERO: pip install -e git+https://github.com/Lifelong-Robot-Learning/LIBERO.git
+# bddl                   # LIBERO imports it but does NOT declare it as a dependency
+# easydict               # ditto
+# LIBERO itself: clone it to <repo>/.gate_libero_src (libero_eval.py adds that to sys.path),
+# then editable-install so its package metadata + entry points resolve:
+#   git clone https://github.com/Lifelong-Robot-Learning/LIBERO.git .gate_libero_src
+#   pip install -e .gate_libero_src bddl easydict
+# NOTE: a plain non-editable `pip install git+...LIBERO.git` does NOT expose an importable
+# `libero`, and LIBERO's setup.py pulls neither bddl nor easydict, so install them explicitly.
+# Headless render on a Trainium box (no NVIDIA GL) also needs the osmesa system lib: libosmesa6
+# (set MUJOCO_GL=osmesa). On the DLC it is in reactor.yaml build.system_packages.
