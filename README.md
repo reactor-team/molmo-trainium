@@ -104,14 +104,9 @@ docker run --rm -i --device /dev/neuron0 -p 8080:8080 \
 
 The model compiles its graphs on first start, which takes about a minute, then accepts a session.
 
-**4. Drive it.** From the repository root, in a second terminal:
-
-```sh
-uv run client/policy_client.py --local
-```
-
-The client sends three camera views and the robot state, asks for a chunk and prints the actions
-without executing them.
+**4. Drive it.** Connect to the local model with one of the
+[Reactor client SDKs](https://github.com/reactor-team/reactor-client-sdks) and follow the session
+contract in [Use it](#use-it).
 
 The latency above was measured on a pre-release Neuron SDK build (`torch-neuronx 2.14.3`). The image
 uses the newest public container that was available, which is on an older SDK line; see
