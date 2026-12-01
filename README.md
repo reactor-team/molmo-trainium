@@ -64,9 +64,10 @@ camera views by capture time, validates the state and waits for the client to as
 It needs no accelerator. The model process owns the NeuronCore and only runs predictions. See
 [the serving guide](docs/serving.md).
 
-## Run it
+## Run it on Trainium
 
-You need Docker, Python 3.12, the [`reactor` CLI](https://docs.reactor.inc/deploy) and the
+You need a Trainium3 host (for example a `trn3.48xlarge`) with the AWS Neuron driver, Docker, the
+[`reactor` CLI](https://docs.reactor.inc/deploy) and the
 [Hugging Face CLI](https://huggingface.co/docs/huggingface_hub/guides/cli):
 
 ```sh
@@ -84,26 +85,47 @@ hf download allenai/MolmoAct2-BimanualYAM --local-dir weights
 
 **2. Build the image.** `reactor build` renders it from the `build:` block of
 [`reactor.yaml`](molmoact/reactor.yaml), on top of the public
-[AWS Neuron Deep Learning Container](https://gallery.ecr.aws/neuron), which ships the Neuron SDK.
+[AWS Neuron Deep Learning Container](https://gallery.ecr.aws/neuron), which ships the Neuron SDK. It
+tags the image `reactor-local/molmoact:dev`.
 
 ```sh
 reactor build
 ```
 
-**3. Serve it.**
+**3. Serve it on a NeuronCore.** The container needs the Neuron device and the weights. Mount a
+volume for the compile cache so only the first start compiles.
 
 ```sh
-reactor run
+docker run --rm -i --device /dev/neuron0 -p 8080:8080 \
+  -v "$PWD/weights:$PWD/weights" -e REACTOR_WEIGHTS_PATH="$PWD/weights" \
+  -v molmo-neuron-cache:/opt/neuron-cache \
+  -e PORT=8080 reactor-local/molmoact:dev run --port 8080
 ```
 
-`reactor run` does not pass NeuronCores into the container, so a local run serves the CPU
-`reference` engine. To serve the `neuron` engine, deploy with `reactor model deploy` (the manifest
-requests one `AWS_TRAINIUM_3`), or run the built image on a Trainium host with the Neuron devices
-mounted (`docker run --device /dev/neuron0 ...`).
+The model compiles its graphs on first start, which takes about a minute, then accepts a session.
 
-The numbers above were measured on a pre-release Neuron SDK build (`torch-neuronx 2.14.3`). The image
+**4. Drive it.** From the repository root, in a second terminal:
+
+```sh
+uv run client/policy_client.py --local
+```
+
+The client sends three camera views and the robot state, asks for a chunk and prints the actions
+without executing them.
+
+The latency above was measured on a pre-release Neuron SDK build (`torch-neuronx 2.14.3`). The image
 uses the newest public container that was available, which is on an older SDK line; see
 [benchmarking](docs/benchmarking.md).
+
+### Without Trainium
+
+`reactor run` serves the same image with the CPU `reference` engine, at 2–4 s per chunk. Use it to
+try the session contract on any machine:
+
+```sh
+cd molmoact
+reactor run
+```
 
 ## Use it
 
@@ -128,7 +150,7 @@ To call the model without a session, use the engine directly from the `molmoact/
 ```python
 from molmoact_rt.engine import MolmoAct2Engine
 
-engine = MolmoAct2Engine("weights", mode="reference")  # mode="neuron" on a Trainium host
+engine = MolmoAct2Engine("weights", mode="neuron")  # mode="reference" runs on CPU
 engine.load()
 
 action = engine.predict(
@@ -141,6 +163,19 @@ action = engine.predict(
 The same engine also runs the single-arm
 [MolmoAct2-LIBERO](https://huggingface.co/allenai/MolmoAct2-LIBERO) checkpoint (two cameras, 8 state
 values, `[10, 7]` actions); see [`client/sim/libero_eval.py`](client/sim/libero_eval.py).
+
+## Deploy on Reactor
+
+No Trainium of your own? [Reactor](https://reactor.inc) serves this model on Trainium3 as a hosted
+endpoint. The manifest in [`reactor.yaml`](molmoact/reactor.yaml) already requests one
+`AWS_TRAINIUM_3`; with a Reactor account, publish and deploy it from `molmoact/`:
+
+```sh
+reactor model publish
+reactor model deploy
+```
+
+The client then connects without `--local`. See the [deploy docs](https://docs.reactor.inc/deploy).
 
 ## Simulation
 
