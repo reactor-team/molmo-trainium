@@ -55,9 +55,9 @@ about 60 s; later calls reuse the compiled graphs.
 Given the same flow-matching noise, the `neuron` chunk differs from the `reference` chunk by at
 most 0.0113, below the 0.02 tolerance we set for bf16. The two are close but not bit-identical.
 
-All numbers were measured on one NeuronCore of a `trn3.48xlarge` instance, with a newer Neuron
-SDK build that is not public yet (`torch 2.14`, `torch-neuronx 2.14.3`, `nki 0.7.0b1`). The image
-in this repository uses the latest public Neuron container, which is on an older SDK; see
+These numbers were measured on one NeuronCore of a `trn3.48xlarge` instance. On the public
+container this repository builds on, the same instance gives a largest difference of 0.0084 and
+365 ms per call at the median in the simulated YAM loop. See
 [`docs/benchmarking.md`](docs/benchmarking.md).
 
 ## Deploy on Reactor and try it
@@ -119,10 +119,15 @@ chunks. For each one it prints the chunk's shape, `(30, 14)`, how long it took, 
 of joint targets. Pass `--task "..."` to change the instruction, or `--images <dir>` to send your
 own `sample_top_rgb.png`, `sample_left_rgb.png` and `sample_right_rgb.png`.
 
-The image is built on the public AWS Neuron Deep Learning Container from the
-[Amazon ECR Public Gallery](https://gallery.ecr.aws/neuron), which includes the Neuron SDK
-(`torch-neuronx`, `neuronx-cc` and `nki`). The exact tag is `build.base_image` in
-[`molmoact/reactor.yaml`](molmoact/reactor.yaml).
+The image is built on AWS's public
+[TorchNeuron container](https://gallery.ecr.aws/neuron/torch-neuronx).
+[TorchNeuron](https://github.com/aws-neuron/torch-neuronx) is the native PyTorch backend for
+Trainium: it provides the `neuron` device and `torch.compile(backend="neuron")` that the engine
+uses, and it supports Trainium3 since
+[AWS Neuron SDK 2.33](https://aws.amazon.com/about-aws/whats-new/2026/10/aws-announce-neuron-2-33-0/).
+The exact tag is `build.base_image` in [`molmoact/reactor.yaml`](molmoact/reactor.yaml). The
+older `pytorch-inference-neuronx` containers use the archived PyTorch/XLA backend, which has no
+`neuron` device and does not run on Trainium3.
 
 ### What a client sends and receives
 

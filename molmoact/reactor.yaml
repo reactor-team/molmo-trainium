@@ -47,14 +47,19 @@ runtime:
     enabled: false
 
 build:
-  # Builds on the public AWS Neuron Deep Learning Container (Trainium / Inferentia)
-  # from the Amazon ECR Public Gallery (gallery.ecr.aws/neuron). The AWS Neuron SDK
-  # (torch-neuronx / neuronx-cc / nki) ships inside that base — AWS has cleared these
-  # public DLCs for use; see ../NOTICE for attribution. The tag below is the closest
-  # public GA on the Neuron SDK line we validated against (our tested build was an
-  # internal pre-GA .dev/beta that is ahead of public GA — see ../README.md).
-  base_image: public.ecr.aws/neuron/pytorch-inference-neuronx:2.9.0-neuronx-py312-sdk2.31.1-ubuntu24.04
-  python_version: "3.12"
+  # Builds on the public AWS Neuron "TorchNeuron" Deep Learning Container from the Amazon
+  # ECR Public Gallery (gallery.ecr.aws/neuron/torch-neuronx). TorchNeuron is the native
+  # PyTorch backend for Trainium: it adds the eager `neuron` PrivateUse1 device and the
+  # `torch.compile(backend="neuron")` path this engine uses (molmoact_rt/engine.py). It went
+  # public beta in Neuron SDK 2.33 (Trn2 + Trn3). This tag ships torch-neuronx 2.14.3.1 /
+  # neuronx-cc 2.29 on PyTorch 2.14 — i.e. the GA of the stack we measured against. VERIFIED
+  # on trn3.48xlarge: `torch_neuronx.collect_env` reports "device usable from torch: yes".
+  # NOTE: the earlier pytorch-inference-neuronx DLCs ship the *archived XLA* torch-neuronx,
+  # which has no eager `neuron` device and whose runtime did not enable Trainium3 — use the
+  # torch-neuronx (TorchNeuron) image below for the compiled on-device path. AWS has cleared
+  # these public DLCs for use; see ../NOTICE for attribution.
+  base_image: public.ecr.aws/neuron/torch-neuronx:2.14.3.1-neuronx-py314-sdk2.34.0-ubuntu26.04
+  python_version: "3.14"
   runtime_version: "3.11.4"      # reactor-runtime pin
   system_packages: [git, libgl1, libglib2.0-0, libosmesa6]  # libosmesa6: headless MuJoCo
   # (MUJOCO_GL=osmesa) for the LIBERO/YAM sim on a Trainium box with no NVIDIA GL

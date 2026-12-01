@@ -1,4 +1,5 @@
-# Inference requirements for the CPU fp32 `reference` engine. Python 3.12 (matches the DLC).
+# Inference requirements for the CPU fp32 `reference` engine. Python 3.12+ (the Trainium
+# TorchNeuron DLC is Python 3.14 — see molmoact/reactor.yaml build.python_version).
 #
 # The compiled `neuron` path additionally needs the AWS Neuron SDK (torch-neuronx /
 # neuronx-cc / nki). That stack is NOT on PyPI in a redistributable form; it ships inside the
@@ -11,11 +12,20 @@
 # NOTE on torch: the pin below is `>=2.6` so the CPU reference engine installs anywhere. On a
 # Trainium build this can let uv pull a CPU torch wheel OVER the Neuron torch that the DLC base
 # already provides. If you build for the `neuron` path, constrain torch to the base's version
-# (e.g. pin `torch==2.9.0` to match the pinned DLC) so the Neuron build is not clobbered.
+# (pin `torch==2.14.0` to match the pinned TorchNeuron DLC, with torchvision==0.29.2) so the
+# Neuron build is not clobbered.
 
-transformers==5.3.0      # matches the checkpoint (config.json transformers_version)
+transformers==5.3.0      # matches the checkpoint (config.json transformers_version). On the
+                         # TorchNeuron DLC, transformers imports `importlib.metadata.version(
+                         # "torchao")`; the DLC bundles torchao without dist metadata, so also
+                         # `pip install --no-deps torchao` there to satisfy the metadata lookup.
 torch>=2.6                # CPU is fine for the reference engine (see torch note above)
-torchvision              # image/video processors use it at call time
+torchvision              # image/video processors use it at call time. On the Trainium
+                         # TorchNeuron DLC (torch 2.14.0+cpu), install the matching CPU wheel —
+                         # `torchvision==0.29.2+cpu` from https://download.pytorch.org/whl/cpu.
+                         # The default PyPI torchvision wheel is ABI-mismatched against the
+                         # DLC's torch build and fails to import ("operator torchvision::nms
+                         # does not exist").
 einops
 pillow
 requests
