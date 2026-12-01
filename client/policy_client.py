@@ -9,6 +9,7 @@ The script connects to the model on Reactor with the Python SDK, streams one obs
 chunks. By default it sends the sample observation published with the checkpoint, so it
 runs as soon as the weights are downloaded and the model is deployed:
 
+    export REACTOR_PROJECT=<your-org>/molmo-trainium
     export REACTOR_API_KEY=<your API key>
     uv run client/policy_client.py
 
@@ -102,8 +103,8 @@ async def next_chunk(received: asyncio.Queue, step: int, timeout: float) -> np.n
             kind, data = await asyncio.wait_for(received.get(), timeout=timeout)
         except TimeoutError:
             sys.exit(
-                f"No action chunk after {timeout:.0f} s. Check that the model is deployed "
-                "(reactor model deploy) and that --model names it."
+                f"No action chunk after {timeout:.0f} s. Check that the model is running "
+                "(reactor status production) and that --model names its project."
             )
         if kind == "prediction_failed":
             # The model could not compute this chunk and will try again shortly.
@@ -168,8 +169,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
         "--model",
-        default="molmo-trainium",
-        help="deployed model name (model.name in reactor.yaml)",
+        default=os.environ.get("REACTOR_PROJECT"),
+        help="the deployed project, <org>/<name> (default: REACTOR_PROJECT)",
     )
     parser.add_argument("--url", help="Reactor API URL, if not the default")
     parser.add_argument(
@@ -198,6 +199,8 @@ def main() -> None:
     args = parser.parse_args()
     if args.chunks < 1 or not 0 < args.fps <= 60:
         parser.error("--chunks must be at least 1 and --fps in (0, 60]")
+    if not args.model:
+        parser.error("set REACTOR_PROJECT=<your-org>/molmo-trainium or pass --model")
     if not os.environ.get("REACTOR_API_KEY"):
         sys.exit("Set REACTOR_API_KEY: https://www.reactor.inc/account/api-keys")
     asyncio.run(run(args))

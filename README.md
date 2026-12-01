@@ -64,32 +64,36 @@ container this repository builds on, the same instance gives a largest differenc
 
 ## Deploy on Reactor and try it
 
-Reactor serves the model on an AWS Trainium3 NeuronCore (`AWS_TRAINIUM_3` in
-[`molmoact/reactor.yaml`](molmoact/reactor.yaml)). You need a Reactor account and Docker.
+Reactor builds the image, serves the model on an AWS Trainium3 NeuronCore and gives you an
+endpoint to connect to. You need a [Reactor account](https://reactor.inc).
 
-**1. Install the tools.** The Reactor CLI, the Hugging Face CLI and
-[uv](https://docs.astral.sh/uv/getting-started/installation/), which runs the example client.
-On macOS:
-
-```sh
-brew install reactor-team/homebrew-tools/reactor-cli
-```
-
-On Linux:
-
-```sh
-curl -fsSL https://releases.reactor.inc/reactor-cli/v1.20261201.18/reactor-cli_v1.20261201.18_linux-amd64.tar.gz \
-  | tar -xz && sudo install reactor /usr/local/bin/reactor
-```
-
-Then the Hugging Face CLI. Use version 1.x: version 2 does not work with
+**1. Install the tools.** The [Reactor CLI](https://docs.reactor.inc/deploy/development/quickstart),
+the Hugging Face CLI and [uv](https://docs.astral.sh/uv/getting-started/installation/), which
+runs the example client. Use version 1.x of the Hugging Face CLI: version 2 does not work with
 `transformers==5.3.0`, which the model needs.
 
 ```sh
+curl -fsSL https://reactor.inc/install | bash
 pip install "huggingface_hub>=1.3,<2"
 ```
 
-**2. Download the weights.** Downloading them means accepting the terms on the model's Hugging
+**2. Log in.** This opens your browser; over SSH, add `--no-browser`. On a machine without a
+keychain, such as a headless Linux server, it asks for an
+[API key](https://www.reactor.inc/account/api-keys) instead.
+
+```sh
+reactor auth login
+```
+
+**3. Create the project.** A project is named `<org>/<name>`; `reactor whoami` shows your
+organization. The CLI and the example client both read the name from `REACTOR_PROJECT`.
+
+```sh
+export REACTOR_PROJECT=<your-org>/molmo-trainium
+reactor project create "$REACTOR_PROJECT"
+```
+
+**4. Download the weights.** Downloading them means accepting the terms on the model's Hugging
 Face page.
 
 ```sh
@@ -97,17 +101,16 @@ cd molmoact
 hf download allenai/MolmoAct2-BimanualYAM --local-dir weights
 ```
 
-**3. Publish and deploy.** `publish` builds the image, pushes it and uploads the weights; the
-model name and version come from `reactor.yaml`. The build installs
-[`molmoact/requirements.txt`](molmoact/requirements.txt), which already pins the `torch` and
-`torchvision` builds that match the container. `deploy` starts serving that release.
+**5. Deploy.** This builds the image on Reactor, uploads `./weights`, and starts the model on
+Trainium3 in the project's `production` environment. It waits until the model is running. The
+build installs [`molmoact/requirements.txt`](molmoact/requirements.txt), which already pins the
+`torch` and `torchvision` builds that match the container.
 
 ```sh
-reactor model publish --weights weights
-reactor model deploy
+reactor deploy production --weights ./weights --gpu AWS_TRAINIUM_3
 ```
 
-**4. Run the example client.** From the repository root, with your
+**6. Run the example client.** From the repository root, with your
 [API key](https://www.reactor.inc/account/api-keys):
 
 ```sh
@@ -122,6 +125,15 @@ images, sample state and sample task that come with the checkpoint, and asks for
 chunks. For each one it prints the chunk's shape, `(30, 14)`, how long it took, and the first row
 of joint targets. Pass `--task "..."` to change the instruction, or `--images <dir>` to send your
 own `sample_top_rgb.png`, `sample_left_rgb.png` and `sample_right_rgb.png`.
+
+**7. Stop the model** when you are done, so it stops using Trainium:
+
+```sh
+reactor scale production --desired 0
+```
+
+`reactor logs production --follow` streams the model's logs, and `reactor status production`
+shows whether it is running.
 
 The image is built on AWS's public
 [TorchNeuron container](https://gallery.ecr.aws/neuron/torch-neuronx).

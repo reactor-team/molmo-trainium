@@ -2,10 +2,9 @@
 
 The model is served warm on a single AWS Trainium3 NeuronCore via a two-halves split
 declared in [`../molmoact/reactor.yaml`](../molmoact/reactor.yaml). There is no Dockerfile:
-`reactor build` renders the serving image from the `build:` block — FROM the public AWS Neuron
-DLC pinned as `build.base_image` — the reactor-team/dreamzero-fast convention. The Reactor CLI
-is public (`brew install reactor-team/homebrew-tools/reactor-cli`); `reactor build`/`reactor
-run` are local and need no account.
+the Reactor CLI builds the serving image from the `build:` block, on top of the public AWS
+Neuron container pinned as `build.base_image`. The README section
+[Deploy on Reactor and try it](../README.md#deploy-on-reactor-and-try-it) has the steps.
 
 ## Two halves
 
@@ -41,12 +40,18 @@ passed to both halves:
 
 The compiled path needs the AWS Neuron SDK (`torch-neuronx` / `neuronx-cc` / `nki`), which
 ships inside the public AWS Neuron DLC the image builds FROM (`build.base_image` in
-`reactor.yaml`; see the README "Run it" section).
+`reactor.yaml`).
 
-## Local run vs on-device Trainium
+## Running it locally
 
-`reactor run` exposes NVIDIA GPUs (`--gpus`) but has no documented NeuronCore
-(`/dev/neuron*`) passthrough, so a local `reactor run` serves the CPU `reference` engine. To
-serve the compiled `neuron` path on a NeuronCore, deploy through the Reactor platform
-(`reactor model deploy`, which schedules `AWS_TRAINIUM_3`) or run the built image by hand with
-the Neuron devices mounted (`docker run --device /dev/neuron0 ...`).
+`reactor run` starts only the app half: the image's entrypoint is
+`python -m reactor_runtime.serve`, and nothing starts the model server, so the app stops at load
+with `REACTOR_MODEL_SERVER_SOCKET is not set`. Deploy on Reactor instead, which starts both
+halves and connects them.
+
+## Shared memory
+
+Each step carries the three camera frames from the app half to the model server through shared
+memory. `model.resources.workers.shared_memory.input` in `reactor.yaml` sizes that block at
+24Mi, enough for three 1920x1080 frames; the runtime's 1Mi default does not fit one 640x360
+observation.
