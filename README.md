@@ -113,7 +113,7 @@ A robot connects to the deployed model with one of the
 | State (in) | `executed_step_json` | `{"step": int}`. Each increase asks for one new chunk; it must start at 0 or above and always go up. |
 | Message (out) | `action_prediction` | `action`: 30 rows of 14 absolute targets, in the same order as the state. |
 | Message (out) | `prediction_failed` | `code` (`timeout`, `busy`, `rejected` or `invalid_input`) and `reason`. The model retries shortly. |
-| Event (in) | `reset` | Drops the camera history; the next chunk needs a new `executed_step_json`. |
+| Event (in) | `reset` | Drops the camera history and the step count; the next chunk waits for fresh frames on all three cameras. |
 
 The robot state can also travel as metadata on each video frame, with the same capture time on
 all three frames of one observation; `state_json` is then the fallback. The model waits until all
