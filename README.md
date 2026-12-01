@@ -53,10 +53,19 @@ gate, not bit-identical to fp32. Measured on a `trn3.48xlarge` NeuronCore. See
 
 ## Run it
 
-Bring your own Neuron environment. This repo does not ship or pin an AWS Neuron base image.
-The AWS Neuron SDK (`torch-neuronx` / `neuronx-cc`) is distributed by Amazon under its own
-terms. Supply it yourself, either as a base image you pass to the build or by running on a
-Trainium host that already has the Neuron SDK from AWS's Neuron pip index.
+The image builds on the public AWS Neuron Deep Learning Container for Trainium / Inferentia,
+from the [Amazon ECR Public Gallery](https://gallery.ecr.aws/neuron). The Neuron SDK
+(`torch-neuronx` / `neuronx-cc` / `nki`) ships inside that base; the exact tag is pinned as
+`build.base_image` in [`molmoact/reactor.yaml`](molmoact/reactor.yaml):
+
+```
+public.ecr.aws/neuron/pytorch-inference-neuronx:2.9.0-neuronx-py312-sdk2.31.1-ubuntu24.04
+```
+
+That is the closest public GA image on the Neuron SDK line we tested against. Our measurements
+were taken on an internal pre-GA build that runs ahead of public GA (`torch 2.14` /
+`torch-neuronx 2.14.3` / `nki 0.7.0b1`); the public gallery ships GA, so the pinned tag sits
+behind what we measured — see [`docs/benchmarking.md`](docs/benchmarking.md) for the gap.
 
 ```sh
 cd molmoact
@@ -65,9 +74,9 @@ cd molmoact
 #    terms by downloading it.
 hf download allenai/MolmoAct2-BimanualYAM --local-dir weights
 
-# 2. Build the image on top of your Neuron base. There is no Dockerfile; reactor renders
-#    the image from the build block of reactor.yaml.
-reactor build --no-dockerfile --base-image <your-aws-neuron-dlc>
+# 2. Build the image. There is no Dockerfile; reactor renders it from the build block of
+#    reactor.yaml, FROM the public AWS Neuron DLC pinned there.
+reactor build
 
 # 3. Serve it warm on the Trainium host.
 reactor run
@@ -95,17 +104,19 @@ Run this from the `molmoact/` directory so `molmoact_rt` is importable. The serv
 
 ## Evaluation
 
-The Neuron engine drives the simulated bimanual YAM in a closed loop (render → `[30,14]` →
-`step_joints` → physics → next frame) at in-loop p50 ≈ 383 ms per call. Six episodes across
-three tasks and two seeds:
+The same engine runs the Franka single-arm `allenai/MolmoAct2-LIBERO` checkpoint closed-loop
+through the LIBERO simulator. On the GPU Franka LIBERO run it scores **spatial 98.6%** and
+**object 100%** — one SUCCESS episode per task across the spatial and object suites:
 
-![Trainium closed-loop YAM rollouts](docs/trainium_yam_grid.png)
+![MolmoAct2-LIBERO — GPU Franka LIBERO, spatial 98.6% / object 100%](docs/libero_success_grid.png)
 
-Task success on this scene is low and labeled visual-OOD: the synthetic-texture sim is not the
-real-cell camera appearance the policy trained on. This measures the port's wiring and latency,
-not real-world task success. The `allenai/MolmoAct2-LIBERO` checkpoint runs closed-loop through
-the LIBERO simulator on the same engine. Details and framing are in
-[`docs/benchmarking.md`](docs/benchmarking.md).
+[Full grid clip — 20 tiles, all SUCCESS ›](docs/libero_grid_spatial_object_5x4.mp4)
+
+The bimanual YAM checkpoint also drives the simulated YAM in a closed loop (render → `[30,14]`
+→ `step_joints` → physics → next frame) at in-loop p50 ≈ 383 ms per call. Task success on that
+synthetic-texture scene is low and labeled visual-OOD — the sim is not the real-cell camera
+appearance the policy trained on — so it validates the port's wiring and latency, not
+real-world task success. Details and framing are in [`docs/benchmarking.md`](docs/benchmarking.md).
 
 ## Development
 
@@ -140,5 +151,9 @@ Third-party components keep their own licenses:
 - **LIBERO** ([repo](https://github.com/Lifelong-Robot-Learning/LIBERO), MIT,
   [arXiv:2306.03310](https://arxiv.org/abs/2306.03310)), **robosuite** (MIT) and **MuJoCo**
   (Apache-2.0) — used by `client/sim/libero_eval.py`, installed as dependencies, not vendored.
-- **AWS Neuron SDK** — distributed by Amazon under its own terms, not redistributed here. The
-  Neuron runtime is bring-your-own (see [Run it](#run-it)).
+- **AWS Neuron SDK & Deep Learning Containers** — the image builds FROM a public AWS Neuron
+  DLC (`public.ecr.aws/neuron/...`) from the
+  [Amazon ECR Public Gallery](https://gallery.ecr.aws/neuron). The base container and the
+  Neuron SDK it ships (`torch-neuronx` / `neuronx-cc` / `nki`) are © Amazon.com, Inc. or its
+  affiliates, distributed by Amazon under their own license terms and not relicensed here.
+  See [`NOTICE`](NOTICE).

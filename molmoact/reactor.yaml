@@ -2,8 +2,8 @@
 # `reactor build --no-dockerfile` / `reactor run` read this file: `model:` describes
 # the model, `runtime:` names the two halves to serve and the config/weights they use,
 # and `build:` defines the image (no Dockerfile — rendered from this block, the way
-# reactor-team/dreamzero-fast ships). Unlike dreamzero's public CUDA base, the Neuron
-# base here is BRING-YOUR-OWN (see the build block below).
+# reactor-team/dreamzero-fast ships). Like dreamzero, the image is rendered from the
+# build block; the base here is a public AWS Neuron DLC (see build.base_image below).
 $schema: reactor/v2
 
 model:
@@ -42,14 +42,14 @@ runtime:
       limit: 160Gi
 
 build:
-  # BRING YOUR OWN NEURON ENV. This repo does NOT pin or ship an AWS Neuron base image.
-  # The AWS Neuron SDK (torch-neuronx / neuronx-cc) is distributed by Amazon under its own
-  # terms and is not redistributed here. Supply your own Neuron-capable base and build on
-  # top of it, one of:
-  #   - reactor build --base-image <your-aws-neuron-dlc>
-  #   - or run on a Trainium host that already has the Neuron SDK installed from AWS's
-  #     Neuron pip index (see ../README.md -> "Run it" for the bring-your-own-Neuron steps).
-  # Only the public pieces are declared below; the CPU `reference` engine needs none of this.
+  # Builds on the public AWS Neuron Deep Learning Container (Trainium / Inferentia)
+  # from the Amazon ECR Public Gallery (gallery.ecr.aws/neuron). The AWS Neuron SDK
+  # (torch-neuronx / neuronx-cc / nki) ships inside that base — AWS has cleared these
+  # public DLCs for use; see ../NOTICE for attribution. The tag below is the closest
+  # public GA on the Neuron SDK line we validated against (our tested build was an
+  # internal pre-GA .dev/beta that is ahead of public GA — see ../README.md).
+  base_image: public.ecr.aws/neuron/pytorch-inference-neuronx:2.9.0-neuronx-py312-sdk2.31.1-ubuntu24.04
+  python_version: "3.12"
   runtime_version: "3.11.4"      # reactor-runtime pin
   system_packages: [git, libgl1, libglib2.0-0]
   build_env:

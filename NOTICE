@@ -21,3 +21,20 @@ several open-source robotics evaluation stacks. Full attribution, provenance
 (including the vendored upstream commit hash) and license pointers are in the
 "License & attribution" section of README.md. Checkpoints are NOT redistributed
 here and remain governed by the terms on their original Hugging Face pages.
+
+------------------------------------------------------------------------------
+AWS Neuron SDK and Deep Learning Containers
+
+The container image is built FROM a public AWS Neuron Deep Learning Container
+(public.ecr.aws/neuron/...) obtained from the Amazon ECR Public Gallery
+(https://gallery.ecr.aws/neuron). That base image and the AWS Neuron SDK it
+provides — including torch-neuronx, neuronx-cc, nki, and the aws-neuronx-*
+runtime, collectives, and tools — are:
+
+    Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+
+These components are distributed by Amazon under their own license terms, are
+not relicensed or redistributed by this repository, and are used here under the
+terms attached to the public AWS Neuron DLC. This repository adds only the
+Reactor runtime layer and the vendored Ai2 MolmoAct2 model code on top of that
+base.
