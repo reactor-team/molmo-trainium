@@ -100,9 +100,25 @@ taken on an internal pre-GA build that runs ahead of public GA (`torch 2.14` /
 `torch-neuronx 2.14.3` / `nki 0.7.0b1`); see [`docs/benchmarking.md`](docs/benchmarking.md) for
 the gap.
 
-Clients connect to the deployed model with the
-[Reactor client SDKs](https://github.com/reactor-team/reactor-client-sdks). The serving contract
-(tracks, state, outbound messages) is in [`docs/serving.md`](docs/serving.md).
+### Connecting a client
+
+A robot connects to the deployed model with one of the
+[Reactor client SDKs](https://github.com/reactor-team/reactor-client-sdks) and exchanges:
+
+| Direction | Name | Content |
+|---|---|---|
+| Video tracks (in) | `top`, `left`, `right` | The three RGB cameras. |
+| State (in) | `task_description` | The task instruction. An empty task never produces actions. |
+| State (in) | `state_json` | `{"state": [14 floats], "capture_us": int, "seq": int}`: left arm joints 0–5 in radians, left gripper (0 closed, 1 open), right arm joints 0–5, right gripper. |
+| State (in) | `executed_step_json` | `{"step": int}`. Each increase asks for one new chunk; it must start at 0 or above and always go up. |
+| Message (out) | `action_prediction` | `action`: 30 rows of 14 absolute targets, in the same order as the state. |
+| Message (out) | `prediction_failed` | `code` (`timeout`, `busy`, `rejected` or `invalid_input`) and `reason`. The model retries shortly. |
+| Event (in) | `reset` | Drops the camera history; the next chunk needs a new `executed_step_json`. |
+
+The robot state can also travel as metadata on each video frame, with the same capture time on
+all three frames of one observation; `state_json` is then the fallback. The model waits until all
+three cameras have a fresh frame captured within 75 ms of each other
+(`max_view_skew_ms` in [`config.yml`](molmoact/config.yml)).
 
 ## Use it
 
