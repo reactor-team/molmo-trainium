@@ -61,13 +61,22 @@ git-ignored (you populate them):
   ```sh
   hf download allenai/MolmoAct2-LIBERO --local-dir .gate_libero_ckpt
   ```
-- **`.gate_libero_src/`** *(optional)* — a local clone/checkout of LIBERO, added to
-  `sys.path`. Only needed if you do not `pip install` LIBERO into the environment:
+- **`.gate_libero_src/`** — a local clone of LIBERO, added to `sys.path`. Clone it, then
+  **editable**-install it together with the two packages LIBERO imports but does not declare:
   ```sh
   git clone https://github.com/Lifelong-Robot-Learning/LIBERO.git .gate_libero_src
+  pip install -e .gate_libero_src bddl easydict
   ```
-  Otherwise install LIBERO + robosuite + mujoco (see the commented block in
-  [`../../molmoact/requirements.txt`](../../molmoact/requirements.txt)).
+  Also install the sim stack (robosuite / mujoco / gym / imageio) from the commented block in
+  [`../../molmoact/requirements.txt`](../../molmoact/requirements.txt). A plain *non-editable*
+  `pip install git+...LIBERO.git` does **not** expose an importable `libero`, so use the clone
+  above.
+
+**Headless render + first-run.** On a box with no NVIDIA GL (e.g. a Trainium instance), render
+through osmesa: install the `libosmesa6` system package and run with `MUJOCO_GL=osmesa` (the DLC
+ships it via `reactor.yaml` `build.system_packages`). On first import LIBERO writes
+`~/.libero/config.yaml`; `libero_eval.py` answers its interactive dataset-path prompt
+non-interactively so this works under CI / non-interactive shells.
 
 `--mode reference` runs on CPU anywhere; `--mode neuron` needs a Neuron host (the Neuron SDK
 is imported only in that mode).

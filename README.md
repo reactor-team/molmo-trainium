@@ -66,11 +66,25 @@ in this repository uses the latest public Neuron container, which is on an older
 The model is deployed on [Reactor](https://reactor.inc), which serves it on an AWS Trainium3
 NeuronCore (`AWS_TRAINIUM_3` in [`molmoact/reactor.yaml`](molmoact/reactor.yaml)).
 
-You need a Reactor account, Docker to build the image, the Reactor CLI and the Hugging Face CLI:
+You need a Reactor account, Docker to build the image, the Reactor CLI and the Hugging Face CLI.
+Install the Reactor CLI with Homebrew on macOS:
 
 ```sh
 brew install reactor-team/homebrew-tools/reactor-cli
-pip install -U "huggingface_hub[cli]"
+```
+
+On Linux, download the release and put the binary on your `PATH`:
+
+```sh
+curl -fsSL https://releases.reactor.inc/reactor-cli/v1.20261201.18/reactor-cli_v1.20261201.18_linux-amd64.tar.gz \
+  | tar -xz && sudo install reactor /usr/local/bin/reactor
+```
+
+Install the Hugging Face CLI from `huggingface_hub` 1.x. Version 2 does not work with
+`transformers==5.3.0`, which the model needs:
+
+```sh
+pip install "huggingface_hub>=1.3,<2"
 ```
 
 ```sh

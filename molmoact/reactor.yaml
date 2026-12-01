@@ -17,17 +17,6 @@ model:
     backbone prefill (36L) + a 36-layer flow-matching action expert (10 Euler steps),
     served warm as compiled NeuronCore graphs. The device-free app half holds the robot
     contract; the model half runs the compiled Neuron pipeline.
-
-runtime:
-  # Two-halves split: the app half is device-free (robot contract + view alignment); the
-  # model half holds the resident warm engine. One session, one call at a time.
-  import: molmoact_rt.app:MolmoAct2YamApp
-  config: config.yml
-  weights_path: ./weights
-  model_server:
-    import: molmoact_rt.server:MolmoAct2YamServer
-  recording:
-    enabled: false
   resources:
     # The accelerator block covers all families; this model is ~5.44B dense
     # (~21 GB fp32 / ~11 GB bf16) and fits one trn3 device.
@@ -41,6 +30,17 @@ runtime:
       request: 64Gi
       limit: 160Gi
 
+runtime:
+  # Two-halves split: the app half is device-free (robot contract + view alignment); the
+  # model half holds the resident warm engine. One session, one call at a time.
+  import: molmoact_rt.app:MolmoAct2YamApp
+  config: config.yml
+  weights_path: ./weights
+  model_server:
+    import: molmoact_rt.server:MolmoAct2YamServer
+  recording:
+    enabled: false
+
 build:
   # Builds on the public AWS Neuron Deep Learning Container (Trainium / Inferentia)
   # from the Amazon ECR Public Gallery (gallery.ecr.aws/neuron). The AWS Neuron SDK
@@ -51,7 +51,8 @@ build:
   base_image: public.ecr.aws/neuron/pytorch-inference-neuronx:2.9.0-neuronx-py312-sdk2.31.1-ubuntu24.04
   python_version: "3.12"
   runtime_version: "3.11.4"      # reactor-runtime pin
-  system_packages: [git, libgl1, libglib2.0-0]
+  system_packages: [git, libgl1, libglib2.0-0, libosmesa6]  # libosmesa6: headless MuJoCo
+  # (MUJOCO_GL=osmesa) for the LIBERO/YAM sim on a Trainium box with no NVIDIA GL
   build_env:
     UV_INDEX_STRATEGY: unsafe-best-match
   runtime_env:

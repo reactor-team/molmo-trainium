@@ -22,12 +22,15 @@ import time
 
 import numpy as np
 
-# torch_neuronx must be imported BEFORE mujoco/robosuite (mujoco-first segfaults in the
-# Neuron DLC). Import it eagerly WHEN AVAILABLE so that ordering holds on a Neuron host, but
-# guard it: the CPU `--mode reference` path must run on any machine with no Neuron SDK, where
-# a bare `import torch_neuronx` would raise. In `--mode neuron` without the SDK the engine's
-# own `_wire_neuron` import raises a clear error later.
+# torch AND torchvision must be imported BEFORE mujoco/robosuite. Importing the Triton-backed
+# torch stack AFTER mujoco/robosuite has loaded its GL libraries segfaults the process (a
+# native load-order conflict surfacing in triton / torchvision.ops). torchvision is otherwise
+# pulled in only later, by the molmoact engine, so import it up here too. torch_neuronx is
+# imported eagerly WHEN AVAILABLE (same ordering rule on a Neuron host) but guarded so the CPU
+# `--mode reference` path runs on any machine with no Neuron SDK; in `--mode neuron` without the
+# SDK the engine's own `_wire_neuron` import raises a clear error later.
 import torch  # noqa: F401
+import torchvision  # noqa: F401  MUST precede mujoco/robosuite (see note above)
 
 try:
     import torch_neuronx  # noqa: F401
@@ -50,8 +53,18 @@ torch.load = functools.partial(_orig_torch_load, weights_only=False)  # noqa: F8
 
 import pathlib  # noqa: E402
 
-from libero.libero import benchmark, get_libero_path  # noqa: E402
-from libero.libero.envs import OffScreenRenderEnv  # noqa: E402
+# On first import LIBERO interactively prompts for a dataset path (`input(...)`), which crashes
+# with EOFError under any non-interactive/CI run. Answer "N" (keep the default dataset path) so
+# LIBERO writes ~/.libero/config.yaml non-interactively on first use; a no-op once it exists.
+import builtins  # noqa: E402
+
+_real_input = builtins.input
+builtins.input = lambda *a, **k: "N"
+try:
+    from libero.libero import benchmark, get_libero_path  # noqa: E402
+    from libero.libero.envs import OffScreenRenderEnv  # noqa: E402
+finally:
+    builtins.input = _real_input
 
 CKPT = os.path.join(ROOT, ".gate_libero_ckpt")
 RES = 256
