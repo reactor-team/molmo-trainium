@@ -1,7 +1,6 @@
 <div align="center">
 
-<!-- Placeholder banner borrowed from dreamzero-fast until this repo has its own. -->
-<img src="https://inc-reactor-static.b-cdn.net/assets/repo-banners/dreamzero-fast/dreamzero-fast-dune-28b7ec0067a9.png" alt="MolmoAct2 on AWS Trainium" width="100%" />
+<img src="docs/banner.png" alt="Molmo on Trainium" width="100%" />
 
 **A serving port of Ai2's MolmoAct2-BimanualYAM to AWS Trainium.**
 
