@@ -9,23 +9,21 @@
 # Serving-only extras (reactor-runtime) are intentionally NOT here — the build installs the
 # pinned reactor-runtime itself (reactor.yaml build.runtime_version).
 #
-# NOTE on torch: the pin below is `>=2.6` so the CPU reference engine installs anywhere. On a
-# Trainium build this can let uv pull a CPU torch wheel OVER the Neuron torch that the DLC base
-# already provides. If you build for the `neuron` path, constrain torch to the base's version
-# (pin `torch==2.14.0` to match the pinned TorchNeuron DLC, with torchvision==0.29.2) so the
-# Neuron build is not clobbered.
+# NOTE on the torch stack: torch/torchvision are pinned to the TorchNeuron DLC's build
+# (torch 2.14.0+cpu / torchvision 0.29.2+cpu) and pulled from the PyTorch CPU index wired in
+# just below. This matches the DLC base, so a Trainium `reactor build` is not clobbered, and it
+# also gives the CPU `reference` engine a known-good set. The default PyPI torchvision wheel is
+# ABI-mismatched against the DLC's torch and fails to import ("operator torchvision::nms does
+# not exist"), which is why the +cpu wheel is pinned here rather than left floating.
+--extra-index-url https://download.pytorch.org/whl/cpu
 
-transformers==5.3.0      # matches the checkpoint (config.json transformers_version). On the
-                         # TorchNeuron DLC, transformers imports `importlib.metadata.version(
-                         # "torchao")`; the DLC bundles torchao without dist metadata, so also
-                         # `pip install --no-deps torchao` there to satisfy the metadata lookup.
-torch>=2.6                # CPU is fine for the reference engine (see torch note above)
-torchvision              # image/video processors use it at call time. On the Trainium
-                         # TorchNeuron DLC (torch 2.14.0+cpu), install the matching CPU wheel —
-                         # `torchvision==0.29.2+cpu` from https://download.pytorch.org/whl/cpu.
-                         # The default PyPI torchvision wheel is ABI-mismatched against the
-                         # DLC's torch build and fails to import ("operator torchvision::nms
-                         # does not exist").
+transformers==5.3.0      # matches the checkpoint (config.json transformers_version)
+torch==2.14.0            # matches the TorchNeuron DLC base (resolves to 2.14.0+cpu via the index above)
+torchvision==0.29.2+cpu  # image/video processors use it at call time; +cpu wheel matches torch 2.14
+torchao                  # transformers 5.3.0 reads importlib.metadata.version("torchao") at import;
+                         # the DLC bundles torchao WITHOUT dist metadata, so install the PyPI
+                         # package to supply it (otherwise `import transformers` raises). Harmless
+                         # elsewhere. torch is already pinned above, so this pulls no extra torch.
 einops
 pillow
 requests

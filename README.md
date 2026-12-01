@@ -50,7 +50,9 @@ The same engine also serves the Franka single-arm
 
 `neuron` runs the compiled graphs on Trainium with bf16 matrix multiplications. Once warm, a call
 takes 383 ms at the median and 408 ms at p99. The first call compiles the graphs, which takes
-about 60 s; later calls reuse the compiled graphs.
+about 60 s; later calls reuse the compiled graphs. This mode depends on TorchNeuron (the
+`neuron` device and `torch.compile(backend="neuron")`), which is a public beta in AWS Neuron
+SDK 2.33 and later. The `reference` mode and the simulation scripts do not use it.
 
 Given the same flow-matching noise, the `neuron` chunk differs from the `reference` chunk by at
 most 0.0113, below the 0.02 tolerance we set for bf16. The two are close but not bit-identical.
@@ -96,7 +98,9 @@ hf download allenai/MolmoAct2-BimanualYAM --local-dir weights
 ```
 
 **3. Publish and deploy.** `publish` builds the image, pushes it and uploads the weights; the
-model name and version come from `reactor.yaml`. `deploy` starts serving that release.
+model name and version come from `reactor.yaml`. The build installs
+[`molmoact/requirements.txt`](molmoact/requirements.txt), which already pins the `torch` and
+`torchvision` builds that match the container. `deploy` starts serving that release.
 
 ```sh
 reactor model publish --weights weights
