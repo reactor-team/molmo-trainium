@@ -29,6 +29,11 @@ model:
     memory:
       request: 64Gi
       limit: 160Gi
+    workers:
+      shared_memory:
+        # Each step carries three RGB frames from the app to the model server. The 1Mi
+        # default holds less than one 640x360 observation; 24Mi holds three 1920x1080 frames.
+        input: 24Mi
 
 runtime:
   # Two-halves split: the app half is device-free (robot contract + view alignment); the
