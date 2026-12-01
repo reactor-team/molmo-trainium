@@ -64,8 +64,9 @@ container this repository builds on, the same instance gives a largest differenc
 
 ## Deploy on Reactor and try it
 
-Reactor builds the image, serves the model on an AWS Trainium3 NeuronCore and gives you an
-endpoint to connect to. You need a [Reactor account](https://reactor.inc).
+Reactor serves the model on an AWS Trainium3 NeuronCore and gives you an endpoint to connect
+to. You need a [Reactor account](https://reactor.inc) and Docker, because the image is built on your
+machine.
 
 **1. Install the tools.** The [Reactor CLI](https://docs.reactor.inc/deploy/development/quickstart),
 the Hugging Face CLI and [uv](https://docs.astral.sh/uv/getting-started/installation/), which
@@ -86,11 +87,14 @@ reactor auth login
 ```
 
 **3. Create the project.** A project is named `<org>/<name>`; `reactor whoami` shows your
-organization. The CLI and the example client both read the name from `REACTOR_PROJECT`.
+organization. The CLI and the example client both read the name from `REACTOR_PROJECT`, and
+`model.name` in [`molmoact/reactor.yaml`](molmoact/reactor.yaml) must match it, so the last
+line writes it there.
 
 ```sh
 export REACTOR_PROJECT=<your-org>/molmo-trainium
 reactor project create "$REACTOR_PROJECT"
+sed -i.bak "s|^  name: molmo-trainium$|  name: $REACTOR_PROJECT|" molmoact/reactor.yaml && rm molmoact/reactor.yaml.bak
 ```
 
 **4. Download the weights.** Downloading them means accepting the terms on the model's Hugging
@@ -101,13 +105,16 @@ cd molmoact
 hf download allenai/MolmoAct2-BimanualYAM --local-dir weights
 ```
 
-**5. Deploy.** This builds the image on Reactor, uploads `./weights`, and starts the model on
-Trainium3 in the project's `production` environment. It waits until the model is running. The
-build installs [`molmoact/requirements.txt`](molmoact/requirements.txt), which already pins the
-`torch` and `torchvision` builds that match the container.
+**5. Deploy.** This builds the image with your local Docker, pushes it and `./weights` to
+Reactor, and starts the model on Trainium3 in the project's `production` environment. It waits
+until the model is running. The first build downloads the AWS Neuron base image, about 10 GB.
+`--build-local` is required: Reactor's own builder only accepts base images from Docker Hub, and
+this one comes from the Amazon ECR Public Gallery. The build installs
+[`molmoact/requirements.txt`](molmoact/requirements.txt), which already pins the `torch` and
+`torchvision` builds that match the container.
 
 ```sh
-reactor deploy production --weights ./weights --gpu AWS_TRAINIUM_3
+reactor deploy production --build-local --weights ./weights --gpu AWS_TRAINIUM_3
 ```
 
 **6. Run the example client.** From the repository root, with your
