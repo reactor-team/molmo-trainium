@@ -48,28 +48,36 @@ The same engine also serves the Franka single-arm
 
 With matched flow-matching noise the `neuron` path reproduces the fp32 `reference` chunk to
 max|Δ| = 0.0113, within the 0.02 bf16 tolerance. bf16 on device is behaviorally within that
-gate, not bit-identical to fp32. Measured on a `trn3.48xlarge` NeuronCore. See
+gate, not bit-identical to fp32. Measured on a `trn3.48xlarge` NeuronCore. This was reproduced
+end-to-end on the pinned **public** TorchNeuron DLC (below) on a `trn3.48xlarge` NeuronCore:
+BimanualYAM max|Δ| = 0.0084 ≤ 0.02, in-loop neuron latency p50 ≈ 365 ms. See
 [`docs/benchmarking.md`](docs/benchmarking.md).
 
 ## Run it
 
-The image builds on the public AWS Neuron Deep Learning Container for Trainium / Inferentia,
-from the [Amazon ECR Public Gallery](https://gallery.ecr.aws/neuron). The Neuron SDK
-(`torch-neuronx` / `neuronx-cc` / `nki`) ships inside that base; the exact tag is pinned as
-`build.base_image` in [`molmoact/reactor.yaml`](molmoact/reactor.yaml):
+The image builds on the public AWS Neuron **TorchNeuron** Deep Learning Container from the
+[Amazon ECR Public Gallery](https://gallery.ecr.aws/neuron/torch-neuronx). TorchNeuron
+([`aws-neuron/torch-neuronx`](https://github.com/aws-neuron/torch-neuronx)) is the native
+PyTorch backend for Trainium: it adds the eager `neuron` device and the
+`torch.compile(backend="neuron")` path this engine uses, and it supports Trainium3. It went
+public beta in **AWS Neuron SDK 2.33** ([announcement](https://aws.amazon.com/about-aws/whats-new/2026/10/aws-announce-neuron-2-33-0/)).
+The exact tag is pinned as `build.base_image` in [`molmoact/reactor.yaml`](molmoact/reactor.yaml):
 
 ```
-public.ecr.aws/neuron/pytorch-inference-neuronx:2.9.0-neuronx-py312-sdk2.31.1-ubuntu24.04
+public.ecr.aws/neuron/torch-neuronx:2.14.3.1-neuronx-py314-sdk2.34.0-ubuntu26.04
 ```
 
-That is the closest public GA image on the Neuron SDK line we tested against. Our measurements
-were taken on an internal pre-GA build that runs ahead of public GA (`torch 2.14` /
-`torch-neuronx 2.14.3` / `nki 0.7.0b1`); the public gallery ships GA, so the pinned tag sits
-behind what we measured — see [`docs/benchmarking.md`](docs/benchmarking.md) for the gap.
+This is the public GA of the stack we measured against (`torch 2.14` / `torch-neuronx 2.14.3`).
+Verified on a `trn3.48xlarge`: `python -m torch_neuronx.collect_env` reports
+`device usable from torch: yes`, and `mode="neuron"` runs the compiled path on the NeuronCore
+(gate above). Earlier `pytorch-inference-neuronx` DLCs ship the *archived XLA* `torch-neuronx`
+(PyTorch/XLA), which has no eager `neuron` device and whose runtime did not enable Trainium3 —
+use the TorchNeuron image above for the compiled on-device path.
 
 **Prerequisites** (all public):
 
-- **Python 3.12** — matches the DLC and the `python_version` pin in `reactor.yaml`.
+- **Python** — the local CPU `reference` engine runs on Python 3.12+; the Trainium DLC above is
+  Python 3.14 (its `python_version` pin in `reactor.yaml`).
 - **The Reactor CLI**, which drives the build/serve. It is public. On macOS install it with
   Homebrew:
   ```sh
