@@ -61,66 +61,75 @@ SDK build that is not public yet (`torch 2.14`, `torch-neuronx 2.14.3`, `nki 0.7
 in this repository uses the latest public Neuron container, which is on an older SDK; see
 [`docs/benchmarking.md`](docs/benchmarking.md).
 
-## Deploy on Reactor
+## Deploy on Reactor and try it
 
-The model is deployed on [Reactor](https://reactor.inc), which serves it on an AWS Trainium3
-NeuronCore (`AWS_TRAINIUM_3` in [`molmoact/reactor.yaml`](molmoact/reactor.yaml)).
+Reactor serves the model on an AWS Trainium3 NeuronCore (`AWS_TRAINIUM_3` in
+[`molmoact/reactor.yaml`](molmoact/reactor.yaml)). You need a Reactor account and Docker.
 
-You need a Reactor account, Docker to build the image, the Reactor CLI and the Hugging Face CLI.
-Install the Reactor CLI with Homebrew on macOS:
+**1. Install the tools.** The Reactor CLI, the Hugging Face CLI and
+[uv](https://docs.astral.sh/uv/getting-started/installation/), which runs the example client.
+On macOS:
 
 ```sh
 brew install reactor-team/homebrew-tools/reactor-cli
 ```
 
-On Linux, download the release and put the binary on your `PATH`:
+On Linux:
 
 ```sh
 curl -fsSL https://releases.reactor.inc/reactor-cli/v1.20261201.18/reactor-cli_v1.20261201.18_linux-amd64.tar.gz \
   | tar -xz && sudo install reactor /usr/local/bin/reactor
 ```
 
-Install the Hugging Face CLI from `huggingface_hub` 1.x. Version 2 does not work with
-`transformers==5.3.0`, which the model needs:
+Then the Hugging Face CLI. Use version 1.x: version 2 does not work with
+`transformers==5.3.0`, which the model needs.
 
 ```sh
 pip install "huggingface_hub>=1.3,<2"
 ```
 
+**2. Download the weights.** Downloading them means accepting the terms on the model's Hugging
+Face page.
+
 ```sh
 cd molmoact
-
-# 1. Download the checkpoint into ./weights. You accept the model's Hugging Face license
-#    terms by downloading it.
 hf download allenai/MolmoAct2-BimanualYAM --local-dir weights
+```
 
-# 2. Build the image, push it and upload the weights as a release. The model name and
-#    version come from reactor.yaml.
+**3. Publish and deploy.** `publish` builds the image, pushes it and uploads the weights; the
+model name and version come from `reactor.yaml`. `deploy` starts serving that release.
+
+```sh
 reactor model publish --weights weights
-
-# 3. Deploy that release.
 reactor model deploy
 ```
+
+**4. Run the example client.** From the repository root, with your
+[API key](https://www.reactor.inc/account/api-keys):
+
+```sh
+cd ..
+export REACTOR_API_KEY=<your API key>
+uv run client/policy_client.py
+```
+
+[`client/policy_client.py`](client/policy_client.py) connects with the
+[Reactor Python SDK](https://github.com/reactor-team/reactor-client-sdks), sends the three sample
+images, sample state and sample task that come with the checkpoint, and asks for three action
+chunks. For each one it prints the chunk's shape, `(30, 14)`, how long it took, and the first row
+of joint targets. Pass `--task "..."` to change the instruction, or `--images <dir>` to send your
+own `sample_top_rgb.png`, `sample_left_rgb.png` and `sample_right_rgb.png`.
 
 The image is built on the public AWS Neuron Deep Learning Container from the
 [Amazon ECR Public Gallery](https://gallery.ecr.aws/neuron), which includes the Neuron SDK
 (`torch-neuronx`, `neuronx-cc` and `nki`). The exact tag is `build.base_image` in
 [`molmoact/reactor.yaml`](molmoact/reactor.yaml).
 
-### Connecting a client
+### What a client sends and receives
 
-A robot connects to the deployed model with one of the
-[Reactor client SDKs](https://github.com/reactor-team/reactor-client-sdks).
-[`client/policy_client.py`](client/policy_client.py) is a complete example in Python: it sends
-the checkpoint's three sample images, sample state and sample task, asks for three chunks and
-prints each one. Run it from the repository root, after downloading the weights:
-
-```sh
-export REACTOR_API_KEY=<your API key>
-uv run client/policy_client.py
-```
-
-These are the tracks, state fields, messages and event a client exchanges with the model:
+To connect your own robot, use any of the
+[Reactor client SDKs](https://github.com/reactor-team/reactor-client-sdks) and follow
+`policy_client.py`. These are the tracks, state fields, messages and event a client exchanges with the model:
 
 | Direction | Name | Content |
 |---|---|---|
