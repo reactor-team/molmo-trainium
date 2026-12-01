@@ -110,8 +110,17 @@ The image is built on the public AWS Neuron Deep Learning Container from the
 ### Connecting a client
 
 A robot connects to the deployed model with one of the
-[Reactor client SDKs](https://github.com/reactor-team/reactor-client-sdks). These are the
-tracks, state fields, messages and event it exchanges with the model:
+[Reactor client SDKs](https://github.com/reactor-team/reactor-client-sdks).
+[`client/policy_client.py`](client/policy_client.py) is a complete example in Python: it sends
+the checkpoint's three sample images, sample state and sample task, asks for three chunks and
+prints each one. Run it from the repository root, after downloading the weights:
+
+```sh
+export REACTOR_API_KEY=<your API key>
+uv run client/policy_client.py
+```
+
+These are the tracks, state fields, messages and event a client exchanges with the model:
 
 | Direction | Name | Content |
 |---|---|---|
